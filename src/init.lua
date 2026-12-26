@@ -140,10 +140,11 @@ end
 --- A page which shows the CPU time by call stack.
 ---@param profile luaprof.Profile
 ---@param title string?
+---@param options { shorten: (fun(location: string): string)? }? # As for `memoryGraph`.
 ---@return string? html
 ---@return string? err
-function luaprof.flamegraph(profile, title)
-	return require("luaprof.page.flamegraph")(profile, title)
+function luaprof.flamegraph(profile, title, options)
+	return require("luaprof.page.flamegraph")(profile, title, options and options.shorten)
 end
 
 --- A page which shows the memory over time, and which call stacks allocated it.

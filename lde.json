@@ -1,5 +1,5 @@
 {
-	"name": "luaprof",
+	"name": "prof",
 	"description": "Profiles a Lua state: CPU time, memory, leaks, and why the JIT compiler gave up.",
 	"authors": [
 		"David Cruz <david@bycruz.dev>"

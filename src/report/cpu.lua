@@ -1,7 +1,7 @@
 const BAR_WIDTH = 20
 const MAX_HOTSPOTS = 20
 
----@type { code: string, label: string, color: luaprof.Style }[]
+---@type { code: string, label: string, color: prof.Style }[]
 const VM_STATES = {
 	{ code = "N", label = "JIT compiled", color = "green" },
 	{ code = "I", label = "Interpreted", color = "yellow" },
@@ -17,8 +17,8 @@ local function formatTime(milliseconds)
 end
 
 ---@param share number # 0 to 1
----@param color luaprof.Style
----@param style fun(style: luaprof.Style, text: string): string
+---@param color prof.Style
+---@param style fun(style: prof.Style, text: string): string
 local function bar(share, color, style)
 	const filled = math.max(0, math.min(BAR_WIDTH, math.floor(share * BAR_WIDTH + 0.5)))
 	const empty = BAR_WIDTH - filled
@@ -27,9 +27,9 @@ local function bar(share, color, style)
 end
 
 ---@param lines string[]
----@param cpu luaprof.CpuProfile
+---@param cpu prof.CpuProfile
 ---@param intervalMs number
----@param style fun(style: luaprof.Style, text: string): string
+---@param style fun(style: prof.Style, text: string): string
 ---@param locate fun(location: string): string
 local function reportCpu(lines, cpu, intervalMs, style, locate)
 	const total = cpu.total

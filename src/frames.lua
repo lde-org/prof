@@ -2,7 +2,7 @@
 --- innermost first. Without a derivable name LuaJIT writes the function's file:firstline in its place.
 const frames = {}
 
----@class luaprof.Frame
+---@class prof.Frame
 ---@field name string # A function name, "main chunk" or "function".
 ---@field location string? # The file:line which is running in this frame.
 
@@ -26,7 +26,7 @@ end
 --- The frames of a stack, innermost first. Builtins (pcall, require) are dropped: they only pass calls on.
 ---@param stack string
 ---@param locate fun(location: string): string
----@return luaprof.Frame[]
+---@return prof.Frame[]
 function frames.parse(stack, locate)
 	const parsed = {}
 	for frame in stack:gmatch("[^;]+") do
@@ -41,7 +41,7 @@ function frames.parse(stack, locate)
 	return parsed
 end
 
----@param frame luaprof.Frame
+---@param frame prof.Frame
 ---@return string
 function frames.label(frame)
 	return frame.location and (frame.name .. " " .. frame.location) or frame.name

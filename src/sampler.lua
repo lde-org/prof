@@ -2,7 +2,7 @@
 const sampler = { INTERVAL_MS = 1 }
 
 --- What is used of the C API of LuaJIT, which lua-sys has no types for.
----@interface luaprof.Raw
+---@interface prof.Raw
 ---@field settop fun(thread: lua.raw.State, index: integer)
 ---@field gc fun(thread: lua.raw.State, what: integer, data: integer): integer
 ---@field jit_profile_start fun(thread: lua.raw.State, mode: string, onSample: (fun(data: unknown, thread: lua.raw.State, samples: integer, vmstate: integer)), data: nil)
@@ -20,11 +20,11 @@ const STACK_DEPTH = 32
 const MODE = "li" .. sampler.INTERVAL_MS
 
 ---@param state lua.State
----@param cpu luaprof.Cpu?
----@param memory luaprof.Memory?
+---@param cpu prof.Cpu?
+---@param memory prof.Memory?
 ---@return fun(): number stop # Returns the CPU time that was sampled, in milliseconds.
 function sampler.start(state, cpu, memory)
-	const guest, raw = assert(state.L, "the state is closed"), state.rt.raw --[[@as unknown]] --[[@as luaprof.Raw]]
+	const guest, raw = assert(state.L, "the state is closed"), state.rt.raw --[[@as unknown]] --[[@as prof.Raw]]
 	local total = 0
 
 	---@type fun(data: unknown, thread: lua.raw.State, samples: integer, vmstate: integer)

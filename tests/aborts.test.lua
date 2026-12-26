@@ -3,8 +3,8 @@ const env = require("env")
 const fs = require("fs")
 const jitUtil = require("jit.util")
 const path = require("path")
-const aborts = require("luaprof.aborts")
-const luaprof = require("luaprof")
+const aborts = require("prof.aborts")
+const prof = require("prof")
 const guest = require("tests.guest")
 
 -- Making a closure is a bytecode which the JIT compiler does not know.
@@ -64,7 +64,7 @@ test.it("names bytecodes the way this LuaJIT numbers them", function()
 end)
 
 test.it("reports where a trace was aborted, and why", function()
-	const dir = path.join(env.tmpdir(), "luaprof-aborts")
+	const dir = path.join(env.tmpdir(), "prof-aborts")
 	fs.mkdir(dir)
 	const file = path.join(dir, "main.lua")
 	fs.write(file, CLOSURES)
@@ -74,7 +74,7 @@ test.it("reports where a trace was aborted, and why", function()
 		cwd = dir,
 		onAbort = function(site) seen[#seen + 1] = site.file .. ":" .. site.line end,
 	}, "@" .. file)
-	const text = luaprof.report(profile, { highlight = line -> "[" .. line .. "]" })
+	const text = prof.report(profile, { highlight = line -> "[" .. line .. "]" })
 	fs.rmdir(dir)
 
 	const found = assert(profile.jit)
@@ -91,10 +91,10 @@ end)
 
 test.it("a source that is not there is shown as its place alone", function()
 	const profile = guest.profile(CLOSURES, { jit = true }, "@/nowhere/main.lua")
-	test.includes(luaprof.report(profile), "main.lua:4 - FNEW is NYI ")
+	test.includes(prof.report(profile), "main.lua:4 - FNEW is NYI ")
 end)
 
 test.it("a program that compiles has no aborts", function()
 	const profile = guest.profile("local sum = 0 for i = 1, 100000 do sum = sum + i end", { jit = true })
-	test.truthy((luaprof.report(profile)):find("^jit: %d+ traces compiled, 0 aborted %(0 sites%)\n$"))
+	test.truthy((prof.report(profile)):find("^jit: %d+ traces compiled, 0 aborted %(0 sites%)\n$"))
 end)

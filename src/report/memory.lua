@@ -1,4 +1,4 @@
-const frames = require("luaprof.frames")
+const frames = require("prof.frames")
 
 const SPARK_CHARS = { "▁", "▂", "▃", "▄", "▅", "▆", "▇", "█" }
 const MAX_CALLERS = 4
@@ -31,14 +31,14 @@ local function sparkline(values)
 end
 
 ---@param rank integer
----@return luaprof.Style
+---@return prof.Style
 local function rankColor(rank)
 	return rank == 1 and "red" or rank <= 3 and "yellow" or "white"
 end
 
 ---@param lines string[]
----@param memory luaprof.MemoryProfile
----@param style fun(style: luaprof.Style, text: string): string
+---@param memory prof.MemoryProfile
+---@param style fun(style: prof.Style, text: string): string
 ---@param separator string
 local function reportLeaks(lines, memory, style, separator)
 	lines[#lines + 1] = ""
@@ -73,7 +73,7 @@ local function reportLeaks(lines, memory, style, separator)
 end
 
 --- "caller ← its caller ← …", for the frames above the first.
----@param stack luaprof.Frame[]
+---@param stack prof.Frame[]
 local function callersOf(stack)
 	const callers = {}
 	for i, frame in ipairs(stack) do
@@ -88,8 +88,8 @@ local function callersOf(stack)
 end
 
 ---@param lines string[]
----@param memory luaprof.MemoryProfile
----@param style fun(style: luaprof.Style, text: string): string
+---@param memory prof.MemoryProfile
+---@param style fun(style: prof.Style, text: string): string
 ---@param locate fun(location: string): string
 ---@param separator string
 local function reportSites(lines, memory, style, locate, separator)
@@ -117,8 +117,8 @@ local function reportSites(lines, memory, style, locate, separator)
 end
 
 ---@param lines string[]
----@param memory luaprof.MemoryProfile
----@param style fun(style: luaprof.Style, text: string): string
+---@param memory prof.MemoryProfile
+---@param style fun(style: prof.Style, text: string): string
 ---@param locate fun(location: string): string
 local function reportMemory(lines, memory, style, locate)
 	const separator = "  " .. style("gray", string.rep("─", 54))

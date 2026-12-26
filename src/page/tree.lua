@@ -1,14 +1,14 @@
----@class luaprof.TreeNode
+---@class prof.TreeNode
 ---@field n string # Name.
 ---@field v number # Value, with that of the children.
----@field c luaprof.TreeNode[]
+---@field c prof.TreeNode[]
 
 --- A tree of { "outer;…;inner" = count }.
 ---@param stacks table<string, number>
 ---@param rootName string
----@return luaprof.TreeNode
+---@return prof.TreeNode
 local function buildTree(stacks, rootName)
-	---@type luaprof.TreeNode
+	---@type prof.TreeNode
 	const root = { n = rootName, v = 0, c = {} }
 	for stack, count in pairs(stacks) do
 		root.v += count

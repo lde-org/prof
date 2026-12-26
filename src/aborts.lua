@@ -62,16 +62,16 @@ const BC_NAMES = {
 
 const NYI_BYTECODE = 7
 
----@class luaprof.AbortSite
+---@class prof.AbortSite
 ---@field count integer
 ---@field reason string
 ---@field file string # As the program was loaded: a path, unless it is code from somewhere else.
 ---@field line integer
 
----@class luaprof.JitProfile
+---@class prof.JitProfile
 ---@field compiled integer
 ---@field aborted integer
----@field sites luaprof.AbortSite[] # The most frequent first.
+---@field sites prof.AbortSite[] # The most frequent first.
 ---@field error string? # Why nothing was recorded, as in a LuaJIT without the JIT compiler.
 
 ---@param code integer
@@ -111,12 +111,12 @@ return function() jit.attach(onTrace) end
 ]==]
 
 ---@param state lua.State
----@param onAbort (fun(site: luaprof.AbortSite))? # Called the first time at each site.
----@return fun(): luaprof.JitProfile finish
+---@param onAbort (fun(site: prof.AbortSite))? # Called the first time at each site.
+---@return fun(): prof.JitProfile finish
 function aborts.watch(state, onAbort)
-	---@type luaprof.JitProfile
+	---@type prof.JitProfile
 	const profile = { compiled = 0, aborted = 0, sites = {} }
-	---@type table<string, luaprof.AbortSite>
+	---@type table<string, prof.AbortSite>
 	const known = {}
 
 	---@param file string
@@ -138,7 +138,7 @@ function aborts.watch(state, onAbort)
 		if onAbort then onAbort(site) end
 	end
 
-	const isAttached, detach = state:load(HOOK, "@luaprof"):pcall({
+	const isAttached, detach = state:load(HOOK, "@prof"):pcall({
 		compiled = function() profile.compiled += 1 end,
 		aborted = onAborted,
 	})

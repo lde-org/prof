@@ -1,37 +1,37 @@
 --- Profiles a Lua state of lua-sys: where its CPU time goes, what holds its memory, and why the JIT compiler
 --- gave up. Nothing here prints or writes files, everything comes back as data or as a string.
 const json = require("json")
-const Cpu = require("luaprof.cpu")
-const Memory = require("luaprof.memory")
-const aborts = require("luaprof.aborts")
-const sampler = require("luaprof.sampler")
+const Cpu = require("prof.cpu")
+const Memory = require("prof.memory")
+const aborts = require("prof.aborts")
+const sampler = require("prof.sampler")
 
 const JSON_VERSION = 1
 
-const luaprof = {}
+const prof = {}
 
----@class luaprof.Options
+---@class prof.Options
 ---@field cpu boolean? # Where the time goes.
 ---@field memory boolean? # Who allocates, what is still there at the end, and what kept growing.
 ---@field jit boolean? # Which traces were aborted, and why.
 ---@field cwd string? # Paths below it are shown without it, and with `jit` its files are shown where a trace was aborted.
 ---@field guestModule string? # With `memory`, the guest gets `require(guestModule).snapshot(label)`.
----@field onAbort (fun(site: luaprof.AbortSite))? # With `jit`, called at once for each new place.
+---@field onAbort (fun(site: prof.AbortSite))? # With `jit`, called at once for each new place.
 
 --- What was measured, as plain data. Only the parts that were asked for are there.
----@class luaprof.Profile
+---@class prof.Profile
 ---@field intervalMs number
 ---@field cwd string?
----@field cpu luaprof.CpuProfile?
----@field memory luaprof.MemoryProfile?
----@field jit luaprof.JitProfile?
+---@field cpu prof.CpuProfile?
+---@field memory prof.MemoryProfile?
+---@field jit prof.JitProfile?
 
----@class luaprof.Session
+---@class prof.Session
 ---@field cwd string?
----@field cpu luaprof.Cpu?
----@field memory luaprof.Memory?
+---@field cpu prof.Cpu?
+---@field memory prof.Memory?
 ---@field stopSampling (fun(): number)?
----@field finishJit (fun(): luaprof.JitProfile)?
+---@field finishJit (fun(): prof.JitProfile)?
 ---@field isStopped boolean
 const Session = {}
 Session.__index = Session
@@ -43,20 +43,20 @@ Session.__index = Session
 ---@param chunkName string?
 ---@return lua.Chunk? chunk
 ---@return string? err
-function luaprof.compile(state, source, chunkName)
+function prof.compile(state, source, chunkName)
 	if not state.L then return nil, "the state is closed" end
 	const chunk = state:load(source, chunkName)
 	-- Not public in lua-sys, but nothing public compiles without running. The chunk keeps the function.
 	const isCompiled, guest, index = pcall(chunk._compile, chunk)
 	if not isCompiled then return nil, tostring(guest) end
-	const raw = state.rt.raw --[[@as unknown]] --[[@as luaprof.Raw]]
+	const raw = state.rt.raw --[[@as unknown]] --[[@as prof.Raw]]
 	raw.settop(guest --[[@as lua.raw.State]], index - 1)
 	return chunk
 end
 
 ---@param state lua.State
----@param options luaprof.Options
----@return luaprof.Session
+---@param options prof.Options
+---@return prof.Session
 local function startSession(state, options)
 	const session = setmetatable({ cwd = options.cwd, isStopped = false }, Session)
 	if options.jit then session.finishJit = aborts.watch(state, options.onAbort) end
@@ -71,12 +71,12 @@ local function startSession(state, options)
 	return session
 end
 
---- Profiles what runs in the state from now on. Compile the program before, with `luaprof.compile`.
+--- Profiles what runs in the state from now on. Compile the program before, with `prof.compile`.
 ---@param state lua.State
----@param options luaprof.Options
----@return luaprof.Session? session
+---@param options prof.Options
+---@return prof.Session? session
 ---@return string? err
-function luaprof.start(state, options)
+function prof.start(state, options)
 	if not state.L then return nil, "the state is closed" end
 	if not (options.cpu or options.memory or options.jit) then return nil, "nothing to profile was chosen" end
 	const isStarted, session = pcall(startSession, state, options)
@@ -84,8 +84,8 @@ function luaprof.start(state, options)
 	return session
 end
 
----@param session luaprof.Session
----@return luaprof.Profile
+---@param session prof.Session
+---@return prof.Profile
 local function finishSession(session)
 	const sampledMs = session.stopSampling and session.stopSampling() or 0
 	return {
@@ -99,7 +99,7 @@ local function finishSession(session)
 end
 
 --- Has to be called before the state is closed.
----@return luaprof.Profile? profile
+---@return prof.Profile? profile
 ---@return string? err
 function Session:stop()
 	if self.isStopped then return nil, "the session was stopped before" end
@@ -110,10 +110,10 @@ function Session:stop()
 end
 
 --- The CPU and memory parts as JSON.
----@param profile luaprof.Profile
+---@param profile prof.Profile
 ---@return string? text
 ---@return string? err
-function luaprof.toJson(profile)
+function prof.toJson(profile)
 	const cpu = profile.cpu
 	const text = json.encode({
 		version = JSON_VERSION,
@@ -130,31 +130,31 @@ function luaprof.toJson(profile)
 end
 
 --- The profile as text for a terminal.
----@param profile luaprof.Profile
----@param options luaprof.ReportOptions?
+---@param profile prof.Profile
+---@param options prof.ReportOptions?
 ---@return string
-function luaprof.report(profile, options)
-	return require("luaprof.report")(profile, options or {})
+function prof.report(profile, options)
+	return require("prof.report")(profile, options or {})
 end
 
 --- A page which shows the CPU time by call stack.
----@param profile luaprof.Profile
+---@param profile prof.Profile
 ---@param title string?
 ---@param options { shorten: (fun(location: string): string)? }? # As for `memoryGraph`.
 ---@return string? html
 ---@return string? err
-function luaprof.flamegraph(profile, title, options)
-	return require("luaprof.page.flamegraph")(profile, title, options and options.shorten)
+function prof.flamegraph(profile, title, options)
+	return require("prof.page.flamegraph")(profile, title, options and options.shorten)
 end
 
 --- A page which shows the memory over time, and which call stacks allocated it.
----@param profile luaprof.Profile
+---@param profile prof.Profile
 ---@param title string?
 ---@param options { shorten: (fun(location: string): string)? }? # `shorten` makes a location shorter still, once the working directory is off.
 ---@return string? html
 ---@return string? err
-function luaprof.memoryGraph(profile, title, options)
-	return require("luaprof.page.memory")(profile, title, options and options.shorten)
+function prof.memoryGraph(profile, title, options)
+	return require("prof.page.memory")(profile, title, options and options.shorten)
 end
 
-return luaprof
+return prof

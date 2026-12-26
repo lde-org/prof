@@ -1,20 +1,20 @@
 --- The profile as text. Each part of it has a module of its own.
-const frames = require("luaprof.frames")
-const reportAborts = require("luaprof.report.aborts")
-const reportCpu = require("luaprof.report.cpu")
-const reportMemory = require("luaprof.report.memory")
+const frames = require("prof.frames")
+const reportAborts = require("prof.report.aborts")
+const reportCpu = require("prof.report.cpu")
+const reportMemory = require("prof.report.memory")
 
----@alias luaprof.Style "bold"|"gray"|"red"|"yellow"|"green"|"cyan"|"magenta"|"white"
+---@alias prof.Style "bold"|"gray"|"red"|"yellow"|"green"|"cyan"|"magenta"|"white"
 
----@class luaprof.ReportOptions
----@field style (fun(style: luaprof.Style, text: string): string)? # Colors a text.
+---@class prof.ReportOptions
+---@field style (fun(style: prof.Style, text: string): string)? # Colors a text.
 ---@field highlight (fun(line: string): string)? # Colors a line of Lua.
 ---@field shorten (fun(location: string): string)? # Makes a location shorter still, once the working directory is off.
 ---@field cpu boolean? # `false` leaves this part out, as below.
 ---@field memory boolean?
 ---@field jit boolean?
 
----@param _ luaprof.Style
+---@param _ prof.Style
 ---@param text string
 local function plain(_, text)
 	return text
@@ -25,8 +25,8 @@ local function same(line)
 	return line
 end
 
----@param profile luaprof.Profile
----@param options luaprof.ReportOptions
+---@param profile prof.Profile
+---@param options prof.ReportOptions
 ---@return string
 local function report(profile, options)
 	const style = options.style or plain

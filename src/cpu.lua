@@ -1,17 +1,17 @@
 --- Counts CPU samples by stack, by the line which ran, and by what the VM was doing.
 
----@class luaprof.Hotspot
+---@class prof.Hotspot
 ---@field loc string # module:line, or the name of a C function.
 ---@field count integer
 ---@field label string? # The name of the function.
 
----@class luaprof.CpuProfile
+---@class prof.CpuProfile
 ---@field total integer
 ---@field vmstates table<string, integer> # N: compiled code, I: interpreter, C: C code, G: GC, J: JIT compiler.
----@field hotspots luaprof.Hotspot[] # The largest first.
+---@field hotspots prof.Hotspot[] # The largest first.
 ---@field stacks table<string, integer> # Names of functions joined by ";", the outermost first.
 
----@class luaprof.Cpu
+---@class prof.Cpu
 ---@field total integer
 ---@field vmstates table<string, integer>
 ---@field stacks table<string, integer>
@@ -29,7 +29,7 @@ const SKIP_FRAMES = {
 	["chunk"] = true,
 }
 
----@return luaprof.Cpu
+---@return prof.Cpu
 function Cpu.new()
 	return setmetatable({ total = 0, vmstates = {}, stacks = {}, counts = {}, labels = {} }, Cpu)
 end
@@ -89,7 +89,7 @@ function Cpu:add(samples, vmstate, stack)
 	self.stacks[folded] = (self.stacks[folded] or 0) + samples
 end
 
----@return luaprof.CpuProfile
+---@return prof.CpuProfile
 function Cpu:finish()
 	const hotspots = {}
 	for location, count in pairs(self.counts) do

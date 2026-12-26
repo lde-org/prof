@@ -1,7 +1,7 @@
 const test = require("lde-test")
 const lua = require("lua-sys")
-const luaprof = require("luaprof")
-const Memory = require("luaprof.memory")
+const prof = require("prof")
+const Memory = require("prof.memory")
 const guest = require("tests.guest")
 
 ---@param source string
@@ -75,7 +75,7 @@ test.it("compares labeled snapshots and names the upvalue that holds the leak", 
 	test.truthy(leak, "no leak suspect") ---@cast leak -nil
 	test.equal(leak.path, "labeled.lua:local cache.put<upvalue entries>")
 	test.equal(leak.items, 1500)
-	const text = luaprof.report({ intervalMs = 1, memory = memory })
+	const text = prof.report({ intervalMs = 1, memory = memory })
 	test.includes(text, '4 heap snapshots ("round 1" → "round 4")')
 	test.includes(text, "cache.put<upvalue entries>  +1500 items")
 end)
@@ -96,7 +96,7 @@ end)
 
 test.it("the module for snapshots is gone afterwards", function()
 	const state = lua:lde():new()
-	const session = assert(luaprof.start(state, { memory = true, guestModule = "snapshots" }))
+	const session = assert(prof.start(state, { memory = true, guestModule = "snapshots" }))
 	test.equal(state:eval('return type(require("snapshots").snapshot)'), "function")
 	session:stop()
 	test.equal(state:eval('return package.loaded["snapshots"]'), nil)
@@ -122,7 +122,7 @@ test.it("charges allocations to the function and line that ran", function()
 		if stack:find("^grow@sites%.lua:%d+") then growBytes += bytes end
 	end
 	test.truthy(growBytes > memory.allocated / 2, "got " .. growBytes .. " of " .. memory.allocated)
-	test.truthy((luaprof.report({ intervalMs = 1, memory = memory })):find("grow  sites%.lua:%d+\n +← main chunk sites%.lua:%d+"))
+	test.truthy((prof.report({ intervalMs = 1, memory = memory })):find("grow  sites%.lua:%d+\n +← main chunk sites%.lua:%d+"))
 end)
 
 test.it("charges growth sampled before any stack to the first one seen", function()
@@ -180,7 +180,7 @@ test.it("JSON has the memory without the paths of every snapshot", function()
 		kept = string.rep("x", 100000)
 		snapshots.snapshot("after")
 	]], { memory = true, guestModule = "snapshots" })
-	const data = guest.decode(assert(luaprof.toJson(profile))) --[[@as { memory: { snapshots: { label: string, retained: {}? }[], leaks: { path: string }[], retained: integer } }]]
+	const data = guest.decode(assert(prof.toJson(profile))) --[[@as { memory: { snapshots: { label: string, retained: {}? }[], leaks: { path: string }[], retained: integer } }]]
 	test.equal(data.memory.snapshots[2]?.label, "after")
 	test.equal(data.memory.snapshots[2]?.retained, nil)
 	test.equal(data.memory.leaks[1]?.path, "_G.kept")

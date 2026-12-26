@@ -1,10 +1,10 @@
-const frames = require("luaprof.frames")
-const page = require("luaprof.page")
-const template = require("luaprof.page.memory-template")
+const frames = require("prof.frames")
+const page = require("prof.page")
+const template = require("prof.page.memory-template")
 
 --- The frames of a site are listed outermost first, so that the flamegraph reads from the entry point down to
 --- the allocating line.
----@param memory luaprof.MemoryProfile
+---@param memory prof.MemoryProfile
 ---@param locate fun(location: string): string
 ---@return table<string, unknown>[] buckets
 ---@return { label: string, frames: string[] }[] sites
@@ -34,7 +34,7 @@ local function collectBuckets(memory, locate)
 	return buckets, sites
 end
 
----@param profile luaprof.Profile
+---@param profile prof.Profile
 ---@param title string?
 ---@param shorten (fun(location: string): string)?
 ---@return string? html

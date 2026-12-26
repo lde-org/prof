@@ -1,7 +1,7 @@
 --- The page about the CPU: a flamegraph, and below it the functions and the lines which took the time.
-const buildTree = require("luaprof.page.tree")
-const frames = require("luaprof.frames")
-const page = require("luaprof.page")
+const buildTree = require("prof.page.tree")
+const frames = require("prof.frames")
+const page = require("prof.page")
 
 const TEMPLATE = [==[<!DOCTYPE html>
 <html lang="en">
@@ -112,7 +112,7 @@ flame.show(D.tree);
 </body>
 </html>]==]
 
----@param profile luaprof.Profile
+---@param profile prof.Profile
 ---@param title string?
 ---@param shorten (fun(location: string): string)?
 ---@return string? html

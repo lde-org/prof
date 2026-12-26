@@ -1,7 +1,7 @@
 --- Runs a small program in a state of its own and profiles it.
 const json = require("json")
 const lua = require("lua-sys")
-const luaprof = require("luaprof")
+const prof = require("prof")
 
 const guest = {}
 
@@ -15,13 +15,13 @@ end
 ]]
 
 ---@param source string
----@param options luaprof.Options
+---@param options prof.Options
 ---@param chunkName string?
----@return luaprof.Profile
+---@return prof.Profile
 function guest.profile(source, options, chunkName)
 	const state = lua:lde():new()
-	const chunk = assert(luaprof.compile(state, source, chunkName or "@/app/target/demo/main.lua"))
-	const session = assert(luaprof.start(state, options))
+	const chunk = assert(prof.compile(state, source, chunkName or "@/app/target/demo/main.lua"))
+	const session = assert(prof.start(state, options))
 	const isDone, err = pcall(chunk.eval, chunk)
 	const profile = assert(session:stop())
 	state:close()

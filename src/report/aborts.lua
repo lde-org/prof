@@ -10,9 +10,9 @@ local function splitLines(text)
 end
 
 ---@param lines string[]
----@param site luaprof.AbortSite
+---@param site prof.AbortSite
 ---@param source string[]
----@param style fun(style: luaprof.Style, text: string): string
+---@param style fun(style: prof.Style, text: string): string
 ---@param highlight fun(line: string): string
 local function addSnippet(lines, site, source, style, highlight)
 	const lastLine = math.min(#source, site.line + 1)
@@ -30,10 +30,10 @@ local function addSnippet(lines, site, source, style, highlight)
 end
 
 ---@param lines string[]
----@param profile luaprof.JitProfile
+---@param profile prof.JitProfile
 ---@param cwd string?
 ---@param locate fun(location: string): string
----@param style fun(style: luaprof.Style, text: string): string
+---@param style fun(style: prof.Style, text: string): string
 ---@param highlight fun(line: string): string
 local function reportAborts(lines, profile, cwd, locate, style, highlight)
 	if profile.error then

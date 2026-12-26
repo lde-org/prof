@@ -1,25 +1,25 @@
 --- Reads the allocator of the guest on each profiler sample: growth since the previous sample is charged to
 --- the stack that is running, and goes into a timeline of buckets of the same width.
-const Heap = require("luaprof.heap")
+const Heap = require("prof.heap")
 
 const LUA_GCCOLLECT = 2
 const MAX_BUCKETS = 400
 const NO_STACK = "(no Lua frame)"
 
----@class luaprof.Bucket
+---@class prof.Bucket
 ---@field atMs number # Profiled CPU time where the bucket starts.
 ---@field bytes number # Guest bytes at the last sample in the bucket.
 ---@field peak number
 ---@field allocated number # Sampled growth inside the bucket.
 ---@field sites table<string, number> # Stack → sampled growth inside the bucket.
 
----@class luaprof.SnapshotSummary
+---@class prof.SnapshotSummary
 ---@field label string?
 ---@field atMs number # Profiled CPU time when the snapshot was taken.
 ---@field attributed number # Bytes which are reachable.
 ---@field objects number
 
----@class luaprof.MemoryProfile
+---@class prof.MemoryProfile
 ---@field intervalMs number
 ---@field baseline number # Bytes after a full collection at the start.
 ---@field final number # The same at the end.
@@ -28,12 +28,12 @@ const NO_STACK = "(no Lua frame)"
 ---@field allocated number # Sampled growth, also of what was collected later.
 ---@field stacks table<string, number> # Stack ("fn@file:line;caller@file:line", innermost first) → sampled growth.
 ---@field bucketMs number
----@field timeline luaprof.Bucket[]
----@field snapshots luaprof.SnapshotSummary[]
----@field leaks luaprof.Leak[]
+---@field timeline prof.Bucket[]
+---@field snapshots prof.SnapshotSummary[]
+---@field leaks prof.Leak[]
 ---@field heapError string? # Why there are no more snapshots.
 
----@class luaprof.Memory
+---@class prof.Memory
 ---@field intervalMs number
 ---@field baseline number
 ---@field current number
@@ -41,17 +41,17 @@ const NO_STACK = "(no Lua frame)"
 ---@field allocated number
 ---@field stacks table<string, number>
 ---@field bucketMs number
----@field timeline luaprof.Bucket[]
+---@field timeline prof.Bucket[]
 ---@field lastStack string?
 ---@field state lua.State
----@field heap luaprof.Heap
+---@field heap prof.Heap
 const Memory = {}
 Memory.__index = Memory
 
 --- Two full collections: finalizers and weak tables can release more on the second.
 ---@param state lua.State
 local function collect(state)
-	const guest, raw = assert(state.L, "the state is closed"), state.rt.raw --[[@as unknown]] --[[@as luaprof.Raw]]
+	const guest, raw = assert(state.L, "the state is closed"), state.rt.raw --[[@as unknown]] --[[@as prof.Raw]]
 	raw.gc(guest, LUA_GCCOLLECT, 0)
 	raw.gc(guest, LUA_GCCOLLECT, 0)
 end
@@ -59,7 +59,7 @@ end
 ---@param state lua.State
 ---@param intervalMs number
 ---@param guestModule string?
----@return luaprof.Memory
+---@return prof.Memory
 function Memory.new(state, intervalMs, guestModule)
 	return setmetatable({
 		intervalMs = intervalMs,
@@ -170,7 +170,7 @@ end
 
 --- Accounts for the time since the last sample, looks for leaks, then measures what is left.
 ---@param nowMs number
----@return luaprof.MemoryProfile
+---@return prof.MemoryProfile
 function Memory:finish(nowMs)
 	self:account(nowMs, nil)
 	const heap = self.heap

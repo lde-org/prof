@@ -1,16 +1,16 @@
 const test = require("lde-test")
-const luaprof = require("luaprof")
-const buildTree = require("luaprof.page.tree")
+const prof = require("prof")
+const buildTree = require("prof.page.tree")
 const guest = require("tests.guest")
 
 ---@param stacks table<string, integer>
----@return luaprof.Profile
+---@return prof.Profile
 local function cpuProfile(stacks)
 	return { intervalMs = 10, cpu = { total = 1, vmstates = {}, hotspots = {}, stacks = stacks } }
 end
 
 ---@param sites table<string, number>
----@return luaprof.Profile
+---@return prof.Profile
 local function memoryProfile(sites)
 	return {
 		intervalMs = 1,
@@ -39,9 +39,9 @@ local function dataOf(html)
 	return guest.decode(assert(assert(html):match("var D=(.-);\n")))
 end
 
----@class luaprof.TestNode
+---@class prof.TestNode
 ---@field n string
----@field c luaprof.TestNode[]
+---@field c prof.TestNode[]
 
 const EVIL = "</script><b>&__TITLE__%1"
 
@@ -68,11 +68,11 @@ test.it("a tree is as deep as the stack", function()
 end)
 
 test.it("a flamegraph has the tree and the interval in it", function()
-	const html = assert(luaprof.flamegraph(cpuProfile({ ["bench;inner"] = 4 }), "My Script"))
+	const html = assert(prof.flamegraph(cpuProfile({ ["bench;inner"] = 4 }), "My Script"))
 	test.includes(html, "<!DOCTYPE html>")
 	test.includes(html, "<title>Flamegraph · My Script</title>")
 	test.falsy(html:find("__%u+__"), "nothing of the template is left")
-	const data = dataOf(html) --[[@as { intervalMs: integer, tree: luaprof.TestNode }]]
+	const data = dataOf(html) --[[@as { intervalMs: integer, tree: prof.TestNode }]]
 	test.equal(data.intervalMs, 10)
 	test.equal(data.tree.n, "My Script")
 	test.equal(data.tree.c[1]?.n, "bench")
@@ -80,17 +80,17 @@ test.it("a flamegraph has the tree and the interval in it", function()
 end)
 
 test.it("a flamegraph shows titles and names as text", function()
-	const html = assert(luaprof.flamegraph(cpuProfile({ [EVIL .. ";leaf"] = 3 }), EVIL))
+	const html = assert(prof.flamegraph(cpuProfile({ [EVIL .. ";leaf"] = 3 }), EVIL))
 	test.includes(html, "<title>Flamegraph · &lt;/script&gt;&lt;b&gt;&amp;__TITLE__%1</title>")
 	test.equal(select(2, html:gsub("</script>", "")), 1, "a name cannot end the script")
-	const data = dataOf(html) --[[@as { intervalMs: integer, tree: luaprof.TestNode }]]
+	const data = dataOf(html) --[[@as { intervalMs: integer, tree: prof.TestNode }]]
 	test.equal(data.tree.n, EVIL)
 	test.equal(data.tree.c[1]?.n, EVIL)
 	test.includes(html, "escapeHTML(node.n)")
 end)
 
 test.it("a memory graph lists the frames from the outside to the inside", function()
-	const html = luaprof.memoryGraph(memoryProfile({
+	const html = prof.memoryGraph(memoryProfile({
 		["grow@/app/target/x/main.lua:3;/app/target/x/main.lua:0@/app/target/x/main.lua:8"] = 500,
 	}), "demo", { shorten = location -> (location:gsub("^target/x/", "")) })
 	const data = dataOf(html) --[[@as { retained: integer, sites: {}[], buckets: { s: integer[][] }[] }]]
@@ -100,17 +100,17 @@ test.it("a memory graph lists the frames from the outside to the inside", functi
 end)
 
 test.it("a memory graph shows titles and names as text", function()
-	const html = assert(luaprof.memoryGraph(memoryProfile({ [EVIL .. "@/app/a.lua:1"] = 5 }), EVIL))
+	const html = assert(prof.memoryGraph(memoryProfile({ [EVIL .. "@/app/a.lua:1"] = 5 }), EVIL))
 	test.includes(html, "<h1>&lt;/script&gt;&lt;b&gt;&amp;__TITLE__%1</h1>")
 	test.equal(select(2, html:gsub("</script>", "")), 1)
 	test.equal((dataOf(html) --[[@as { sites: { label: string }[] }]]).sites[1]?.label, EVIL .. " a.lua:1")
 end)
 
 test.it("a page needs its part of the profile", function()
-	const flamegraph, cpuError = luaprof.flamegraph(memoryProfile({}))
+	const flamegraph, cpuError = prof.flamegraph(memoryProfile({}))
 	test.equal(flamegraph, nil)
 	test.includes(assert(cpuError), "not profiled")
-	const graph, memoryError = luaprof.memoryGraph(cpuProfile({}))
+	const graph, memoryError = prof.memoryGraph(cpuProfile({}))
 	test.equal(graph, nil)
 	test.includes(assert(memoryError), "not profiled")
 end)

@@ -13,7 +13,7 @@ const LEAK_SHARE_OF_TOP = 0.05
 const DESCEND_SHARE = 0.8
 const STEADY_SHARE = 0.6
 
----@class luaprof.Snapshot
+---@class prof.Snapshot
 ---@field label string?
 ---@field atMs number # Profiled CPU time when the snapshot was taken.
 ---@field attributed number # Bytes the walk attributed to paths.
@@ -21,18 +21,18 @@ const STEADY_SHARE = 0.6
 ---@field retained table<string, number> # Path → bytes reachable through it.
 ---@field counts table<string, number> # Path → objects whose path is exactly this one.
 
----@class luaprof.Leak
+---@class prof.Leak
 ---@field path string
 ---@field growth number # Retained bytes, last snapshot minus first.
 ---@field items integer # By how many elements the collection at this path grew.
 ---@field series number[] # Retained bytes per snapshot.
 
----@class luaprof.Heap
+---@class prof.Heap
 ---@field state lua.State
 ---@field guestModule string?
 ---@field parents table<string, string|false>
----@field auto luaprof.Snapshot[]
----@field manual luaprof.Snapshot[]
+---@field auto prof.Snapshot[]
+---@field manual prof.Snapshot[]
 ---@field clockMs number
 ---@field nextAtMs number
 ---@field gapMs number
@@ -43,7 +43,7 @@ const STEADY_SHARE = 0.6
 const Heap = {}
 Heap.__index = Heap
 
----@param list luaprof.Snapshot[]
+---@param list prof.Snapshot[]
 local function thin(list)
 	if #list <= MAX_SNAPSHOTS then return list end
 	const kept = {}
@@ -55,7 +55,7 @@ end
 
 ---@param state lua.State
 ---@param guestModule string? # The guest gets `require(guestModule).snapshot(label)`.
----@return luaprof.Heap
+---@return prof.Heap
 function Heap.install(state, guestModule)
 	const self = setmetatable({
 		state = state,
@@ -105,7 +105,7 @@ function Heap:take(label)
 	end
 	const walked = result --[[@as lua.HeapSnapshot]]
 	for path, parent in pairs(walked.parents) do self.parents[path] = parent end
-	---@type luaprof.Snapshot
+	---@type prof.Snapshot
 	const snapshot = {
 		label = label,
 		atMs = self.clockMs,
@@ -148,12 +148,12 @@ function Heap:sample(nowMs)
 end
 
 --- The snapshots to compare: the labeled ones when there are two or more, otherwise the automatic ones.
----@return luaprof.Snapshot[]
+---@return prof.Snapshot[]
 function Heap:series()
 	return #self.manual >= 2 and self.manual or self.auto
 end
 
----@param series luaprof.Snapshot[]
+---@param series prof.Snapshot[]
 ---@param path string
 ---@return number[]
 local function retainedOver(series, path)
@@ -182,7 +182,7 @@ local function isSteady(values)
 end
 
 --- By how many elements the collection at a path grew.
----@param series luaprof.Snapshot[]
+---@param series prof.Snapshot[]
 ---@param path string
 ---@return integer
 local function itemsAdded(series, path)
@@ -194,7 +194,7 @@ local function itemsAdded(series, path)
 end
 
 --- The paths of a snapshot as a tree.
----@param snapshot luaprof.Snapshot
+---@param snapshot prof.Snapshot
 ---@return string[] roots
 ---@return table<string, string[]> children
 function Heap:pathTree(snapshot)
@@ -220,7 +220,7 @@ end
 ---@param found string[]
 ---@param path string
 ---@param children table<string, string[]>
----@param series luaprof.Snapshot[]
+---@param series prof.Snapshot[]
 ---@param threshold number
 local function descend(found, path, children, series, threshold)
 	const named = {}
@@ -244,7 +244,7 @@ local function descend(found, path, children, series, threshold)
 end
 
 --- Paths whose retained bytes grew steadily, the largest growth first.
----@return luaprof.Leak[]
+---@return prof.Leak[]
 function Heap:leaks()
 	const series = self:series()
 	const last = series[#series]
@@ -261,7 +261,7 @@ function Heap:leaks()
 		if growthOf(retainedOver(series, root)) >= threshold then descend(found, root, children, series, threshold) end
 	end
 
-	---@type luaprof.Leak[]
+	---@type prof.Leak[]
 	const leaks = {}
 	for i, path in ipairs(found) do
 		const values = retainedOver(series, path)

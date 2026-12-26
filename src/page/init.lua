@@ -1,7 +1,7 @@
 --- Puts data and text into a page, and what the pages have in common.
 const json = require("json")
-const script = require("luaprof.page.script")
-const style = require("luaprof.page.style")
+const script = require("prof.page.script")
+const style = require("prof.page.style")
 
 const page = {}
 

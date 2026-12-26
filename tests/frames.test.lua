@@ -1,5 +1,5 @@
 const test = require("lde-test")
-const frames = require("luaprof.frames")
+const frames = require("prof.frames")
 
 test.it("shortens Windows and POSIX locations the same way", function()
 	test.equal(frames.locator([[C:\work\app]])([[C:\work\app\src\main.lua:3]]), [[src\main.lua:3]])

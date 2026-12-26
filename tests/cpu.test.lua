@@ -1,6 +1,6 @@
 const test = require("lde-test")
 const json = require("json")
-const luaprof = require("luaprof")
+const prof = require("prof")
 const guest = require("tests.guest")
 
 -- A compiled loop is only interrupted at its end, where the sample may already be one of the caller.
@@ -35,7 +35,7 @@ test.it("only the parts that were asked for are there", function()
 end)
 
 test.it("JSON has the samples", function()
-	const data = guest.decode(assert(luaprof.toJson(profile))) --[[@as { version: integer, intervalMs: integer, total: integer, totalMs: integer, vmstates: table<string, integer>, stacks: table<string, integer>, hotspots: {}[], memory: {}? }]]
+	const data = guest.decode(assert(prof.toJson(profile))) --[[@as { version: integer, intervalMs: integer, total: integer, totalMs: integer, vmstates: table<string, integer>, stacks: table<string, integer>, hotspots: {}[], memory: {}? }]]
 	test.equal(data.version, 1)
 	test.equal(data.intervalMs, 1)
 	test.equal(data.total, cpu.total)
@@ -47,26 +47,26 @@ test.it("JSON has the samples", function()
 end)
 
 test.it("the report shows the states of the VM and the hotspots", function()
-	const text = luaprof.report(profile, { shorten = location -> (location:gsub("^target/[^/]+/", "")) })
+	const text = prof.report(profile, { shorten = location -> (location:gsub("^target/[^/]+/", "")) })
 	test.includes(text, "VM State")
 	test.includes(text, "Hotspots")
 	test.truthy((text):find("%%  ~%d+ms +main%.lua:%d+  work\n"))
 end)
 
 test.it("the report has no escapes unless a style adds them", function()
-	test.falsy(luaprof.report(profile):find("\27", 1, true))
-	const styled = luaprof.report(profile, { style = |style, text| -> "<" .. style .. ">" .. text .. "</>" })
+	test.falsy(prof.report(profile):find("\27", 1, true))
+	const styled = prof.report(profile, { style = |style, text| -> "<" .. style .. ">" .. text .. "</>" })
 	test.includes(styled, "<bold>Hotspots</>")
 end)
 
 test.it("the report leaves out what is not wanted", function()
-	test.equal(luaprof.report(profile, { cpu = false }), "")
+	test.equal(prof.report(profile, { cpu = false }), "")
 end)
 
 test.it("a profile without samples says so", function()
 	const empty = { intervalMs = 1, cpu = { total = 0, vmstates = {}, hotspots = {}, stacks = {} } }
-	test.equal(luaprof.report(empty), "  Profile: no samples collected\n")
-	const html, err = luaprof.flamegraph(empty)
+	test.equal(prof.report(empty), "  Profile: no samples collected\n")
+	const html, err = prof.flamegraph(empty)
 	test.equal(html, nil)
 	test.equal(err, "no stack data collected")
 end)

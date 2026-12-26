@@ -6,10 +6,10 @@
 	],
 	"version": "0.1.0",
 	"dependencies": {
-		"fs": { "version": "^0.3.0" },
-		"json": { "version": "^0.1.4" },
-		"lua-sys": { "version": "^0.1.7" },
-		"path": { "version": "^0.1.0" }
+		"fs": { "version": "^0.3.7" },
+		"json": { "version": "^0.1.6" },
+		"lua-sys": { "version": "^0.1.8" },
+		"path": { "version": "^0.1.1" }
 	},
 	"devDependencies": {
 		"env": { "version": "^0.1.0" },

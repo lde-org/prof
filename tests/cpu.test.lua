@@ -3,7 +3,8 @@ const json = require("json")
 const luaprof = require("luaprof")
 const guest = require("tests.guest")
 
-const NESTED = guest.WORK .. [[
+-- A compiled loop is only interrupted at its end, where the sample may already be one of the caller.
+const NESTED = "jit.off() " .. guest.WORK .. [[
 local function outerCaller()
 	local sum = 0
 	local stopAt = os.clock() + 0.3

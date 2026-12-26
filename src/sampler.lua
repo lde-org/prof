@@ -1,7 +1,13 @@
 --- Runs LuaJIT's sampling profiler on a state, and hands each sample to who counts it.
-const raw = require("lua-sys.raw")
-
 const sampler = { INTERVAL_MS = 1 }
+
+--- What is used of the C API of LuaJIT, which lua-sys has no types for.
+---@interface luaprof.Raw
+---@field settop fun(thread: lua.raw.State, index: integer)
+---@field gc fun(thread: lua.raw.State, what: integer, data: integer): integer
+---@field jit_profile_start fun(thread: lua.raw.State, mode: string, onSample: (fun(data: unknown, thread: lua.raw.State, samples: integer, vmstate: integer)), data: nil)
+---@field jit_profile_stop fun(thread: lua.raw.State)
+---@field jit_profile_dumpstack fun(thread: lua.raw.State, format: string, depth: integer): string
 
 -- 'p' keeps the full path, 'f' writes the name of the function and 'l' the module:line that is running.
 const STACK_FORMAT = "pf@l;"
@@ -18,7 +24,7 @@ const MODE = "li" .. sampler.INTERVAL_MS
 ---@param memory luaprof.Memory?
 ---@return fun(): number stop # Returns the CPU time that was sampled, in milliseconds.
 function sampler.start(state, cpu, memory)
-	const guest = assert(state.L, "the state is closed")
+	const guest, raw = assert(state.L, "the state is closed"), state.rt.raw --[[@as unknown]] --[[@as luaprof.Raw]]
 	local total = 0
 
 	---@type fun(data: unknown, thread: lua.raw.State, samples: integer, vmstate: integer)

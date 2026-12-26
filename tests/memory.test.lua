@@ -95,7 +95,7 @@ test.it("does not suspect what is released between snapshots", function()
 end)
 
 test.it("the module for snapshots is gone afterwards", function()
-	const state = lua.new()
+	const state = lua:lde():new()
 	const session = assert(luaprof.start(state, { memory = true, guestModule = "snapshots" }))
 	test.equal(state:eval('return type(require("snapshots").snapshot)'), "function")
 	session:stop()
@@ -126,7 +126,7 @@ test.it("charges allocations to the function and line that ran", function()
 end)
 
 test.it("charges growth sampled before any stack to the first one seen", function()
-	const state = lua.new()
+	const state = lua:lde():new()
 	const memory = Memory.new(state, 1)
 	local bytes = 1000
 	---@diagnostic disable-next-line: assign-type-mismatch
@@ -154,7 +154,7 @@ test.it("charges growth sampled before any stack to the first one seen", functio
 end)
 
 test.it("the timeline keeps its bucket count bounded and its totals exact", function()
-	const state = lua.new()
+	const state = lua:lde():new()
 	const memory = Memory.new(state, 1)
 	local allocated = 0
 	for ms = 0, 2999 do

@@ -1,6 +1,5 @@
 --- Reads the allocator of the guest on each profiler sample: growth since the previous sample is charged to
 --- the stack that is running, and goes into a timeline of buckets of the same width.
-const raw = require("lua-sys.raw")
 const Heap = require("luaprof.heap")
 
 const LUA_GCCOLLECT = 2
@@ -52,7 +51,7 @@ Memory.__index = Memory
 --- Two full collections: finalizers and weak tables can release more on the second.
 ---@param state lua.State
 local function collect(state)
-	const guest = assert(state.L, "the state is closed")
+	const guest, raw = assert(state.L, "the state is closed"), state.rt.raw --[[@as unknown]] --[[@as luaprof.Raw]]
 	raw.gc(guest, LUA_GCCOLLECT, 0)
 	raw.gc(guest, LUA_GCCOLLECT, 0)
 end

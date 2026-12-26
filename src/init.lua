@@ -1,7 +1,6 @@
 --- Profiles a Lua state of lua-sys: where its CPU time goes, what holds its memory, and why the JIT compiler
 --- gave up. Nothing here prints or writes files, everything comes back as data or as a string.
 const json = require("json")
-const raw = require("lua-sys.raw")
 const Cpu = require("luaprof.cpu")
 const Memory = require("luaprof.memory")
 const aborts = require("luaprof.aborts")
@@ -50,7 +49,8 @@ function luaprof.compile(state, source, chunkName)
 	-- Not public in lua-sys, but nothing public compiles without running. The chunk keeps the function.
 	const isCompiled, guest, index = pcall(chunk._compile, chunk)
 	if not isCompiled then return nil, tostring(guest) end
-	raw.settop(guest, index - 1)
+	const raw = state.rt.raw --[[@as unknown]] --[[@as luaprof.Raw]]
+	raw.settop(guest --[[@as lua.raw.State]], index - 1)
 	return chunk
 end
 

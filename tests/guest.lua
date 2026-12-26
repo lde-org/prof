@@ -19,7 +19,7 @@ end
 ---@param chunkName string?
 ---@return luaprof.Profile
 function guest.profile(source, options, chunkName)
-	const state = lua.new()
+	const state = lua:lde():new()
 	const chunk = assert(luaprof.compile(state, source, chunkName or "@/app/target/demo/main.lua"))
 	const session = assert(luaprof.start(state, options))
 	const isDone, err = pcall(chunk.eval, chunk)

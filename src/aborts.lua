@@ -65,7 +65,7 @@ const NYI_BYTECODE = 7
 ---@class luaprof.AbortSite
 ---@field count integer
 ---@field reason string
----@field file string # Its name alone: LuaJIT does not tell the directory here.
+---@field file string # As the program was loaded: a path, unless it is code from somewhere else.
 ---@field line integer
 
 ---@class luaprof.JitProfile
@@ -99,19 +99,10 @@ local function onTrace(event, trace, func, pos, reason, detail)
 	end
 	if event ~= "abort" then return end
 
-	-- The exact aborting location: funcinfo(func, pc) reports the function's
-	-- source plus the line of the bytecode position — the same trick jit.v
-	-- uses.
+	-- With a position, funcinfo tells the line of that instruction and not only where the function starts.
 	local file, line = "?", -1
-	const info = util.funcinfo(func, pos)
-	if type(info) == "table" and info.loc then
-		const locFile, locLine = tostring(info.loc):match("^(.-):(%d+)$")
-		if locFile then
-			file, line = locFile, tonumber(locLine) or -1
-		else
-			file = tostring(info.loc)
-		end
-	end
+	local info = util.funcinfo(func, pos)
+	if info and info.source then file, line = info.source:gsub("^@", ""), info.currentline or -1 end
 	report.aborted(file, line, reason, tostring(detail))
 end
 

@@ -32,9 +32,10 @@ end
 ---@param lines string[]
 ---@param profile luaprof.JitProfile
 ---@param cwd string?
+---@param locate fun(location: string): string
 ---@param style fun(style: luaprof.Style, text: string): string
 ---@param highlight fun(line: string): string
-local function reportAborts(lines, profile, cwd, style, highlight)
+local function reportAborts(lines, profile, cwd, locate, style, highlight)
 	if profile.error then
 		lines[#lines + 1] = style("yellow", "jit") .. ": " .. style("red", "not available: " .. profile.error)
 		return
@@ -49,13 +50,13 @@ local function reportAborts(lines, profile, cwd, style, highlight)
 	---@param file string
 	local function sourceOf(file)
 		if not sources[file] then
-			sources[file] = splitLines(cwd and fs.read(path.join(cwd, file)) or "")
+			sources[file] = splitLines(fs.read(cwd and path.resolve(cwd, file) or file) or "")
 		end
 		return sources[file]
 	end
 
 	for _, site in ipairs(sites) do
-		const place = string.format("%s:%d", site.file, site.line)
+		const place = locate(string.format("%s:%d", site.file, site.line))
 		const count = style("yellow", string.format("%d×", site.count))
 		const source = sourceOf(site.file)
 		if source[site.line] then

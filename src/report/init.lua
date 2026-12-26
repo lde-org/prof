@@ -39,7 +39,7 @@ local function report(profile, options)
 		reportMemory(lines, profile.memory, style, locate)
 	end
 	if profile.jit and options.jit ~= false then
-		reportAborts(lines, profile.jit, profile.cwd, style, options.highlight or same)
+		reportAborts(lines, profile.jit, profile.cwd, locate, style, options.highlight or same)
 	end
 	if #lines == 0 then return "" end
 	return table.concat(lines, "\n") .. "\n"

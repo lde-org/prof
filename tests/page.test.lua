@@ -34,9 +34,14 @@ end
 --- The data in a page, the way its script sees it.
 ---@param html string?
 ---@return table<string, any>
+---@return unknown # Of the shape which the test knows.
 local function dataOf(html)
 	return guest.decode(assert(assert(html):match("var D=(.-);\n")))
 end
+
+---@class luaprof.TestNode
+---@field n string
+---@field c luaprof.TestNode[]
 
 const EVIL = "</script><b>&__TITLE__%1"
 
@@ -67,20 +72,20 @@ test.it("a flamegraph has the tree and the interval in it", function()
 	test.includes(html, "<!DOCTYPE html>")
 	test.includes(html, "<title>Flamegraph · My Script</title>")
 	test.falsy(html:find("__%u+__"), "nothing of the template is left")
-	const data = dataOf(html)
+	const data = dataOf(html) --[[@as { intervalMs: integer, tree: luaprof.TestNode }]]
 	test.equal(data.intervalMs, 10)
 	test.equal(data.tree.n, "My Script")
-	test.equal(data.tree.c[1].n, "bench")
-	test.equal(data.tree.c[1].c[1].n, "inner")
+	test.equal(data.tree.c[1]?.n, "bench")
+	test.equal(data.tree.c[1]?.c[1]?.n, "inner")
 end)
 
 test.it("a flamegraph shows titles and names as text", function()
 	const html = assert(luaprof.flamegraph(cpuProfile({ [EVIL .. ";leaf"] = 3 }), EVIL))
 	test.includes(html, "<title>Flamegraph · &lt;/script&gt;&lt;b&gt;&amp;__TITLE__%1</title>")
 	test.equal(select(2, html:gsub("</script>", "")), 1, "a name cannot end the script")
-	const data = dataOf(html)
+	const data = dataOf(html) --[[@as { intervalMs: integer, tree: luaprof.TestNode }]]
 	test.equal(data.tree.n, EVIL)
-	test.equal(data.tree.c[1].n, EVIL)
+	test.equal(data.tree.c[1]?.n, EVIL)
 	test.includes(html, "escapeHTML(node.n)")
 end)
 
@@ -88,17 +93,17 @@ test.it("a memory graph lists the frames from the outside to the inside", functi
 	const html = luaprof.memoryGraph(memoryProfile({
 		["grow@/app/target/x/main.lua:3;/app/target/x/main.lua:0@/app/target/x/main.lua:8"] = 500,
 	}), "demo", { shorten = location -> (location:gsub("^target/x/", "")) })
-	const data = dataOf(html)
+	const data = dataOf(html) --[[@as { retained: integer, sites: {}[], buckets: { s: integer[][] }[] }]]
 	test.equal(data.retained, 200)
 	test.deepEqual(data.sites, { { label = "grow main.lua:3", frames = { "main chunk main.lua:8", "grow main.lua:3" } } })
-	test.deepEqual(data.buckets[1].s, { { 0, 500 } })
+	test.deepEqual(data.buckets[1]?.s, { { 0, 500 } })
 end)
 
 test.it("a memory graph shows titles and names as text", function()
 	const html = assert(luaprof.memoryGraph(memoryProfile({ [EVIL .. "@/app/a.lua:1"] = 5 }), EVIL))
 	test.includes(html, "<h1>&lt;/script&gt;&lt;b&gt;&amp;__TITLE__%1</h1>")
 	test.equal(select(2, html:gsub("</script>", "")), 1)
-	test.equal(dataOf(html).sites[1].label, EVIL .. " a.lua:1")
+	test.equal((dataOf(html) --[[@as { sites: { label: string }[] }]]).sites[1]?.label, EVIL .. " a.lua:1")
 end)
 
 test.it("a page needs its part of the profile", function()

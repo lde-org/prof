@@ -34,7 +34,7 @@ test.it("only the parts that were asked for are there", function()
 end)
 
 test.it("JSON has the samples", function()
-	const data = guest.decode(assert(luaprof.toJson(profile)))
+	const data = guest.decode(assert(luaprof.toJson(profile))) --[[@as { version: integer, intervalMs: integer, total: integer, totalMs: integer, vmstates: table<string, integer>, stacks: table<string, integer>, hotspots: {}[], memory: {}? }]]
 	test.equal(data.version, 1)
 	test.equal(data.intervalMs, 1)
 	test.equal(data.total, cpu.total)

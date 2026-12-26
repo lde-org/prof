@@ -31,6 +31,7 @@ end
 
 ---@param text string
 ---@return table<string, any>
+---@return unknown # Of the shape which the test knows.
 function guest.decode(text)
 	return assert(json.decode(text)):unpack()
 end

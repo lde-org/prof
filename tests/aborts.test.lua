@@ -28,6 +28,16 @@ local function hasOpcode(func, name)
 	return false
 end
 
+---@param next fun(): integer?
+local function loopOverIterator(next)
+	for _ in next do end
+end
+
+---@param step fun()?
+local function loopWithCall(step)
+	while step do step() end
+end
+
 test.it("names bytecodes the way this LuaJIT numbers them", function()
 	-- None of these ever runs, so that no instruction is replaced with that of its trace.
 	---@type { [1]: string, [2]: function }[]
@@ -41,11 +51,11 @@ test.it("names bytecodes the way this LuaJIT numbers them", function()
 		{ "FNEW", function() return function() end end },
 		{ "FORI", function() for _ = 1, 2 do end end },
 		{ "FORL", function() for _ = 1, 2 do end end },
-		{ "ITERL", function(next) for _ in next do end end },
-		{ "LOOP", function(value) while value do value() end end },
-		{ "JMP", function(value) while value do value() end end },
-		{ "BNOT", function(value) return ~value end },
-		{ "BAND", function(value) return value & value end },
+		{ "ITERL", loopOverIterator },
+		{ "LOOP", loopWithCall },
+		{ "JMP", loopWithCall },
+		{ "BNOT", function(value) return ~(value --[[@as integer]]) end },
+		{ "BAND", function(value) return (value --[[@as integer]]) & 1 end },
 	}
 	for _, sample in ipairs(samples) do
 		const name, func = sample[1], sample[2]
